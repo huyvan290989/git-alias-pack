@@ -1,0 +1,3 @@
+# Sample include block. Adjust the path if the alias file is stored elsewhere.
+[include]
+    path = ~/.config/git/alias-pack.gitconfig

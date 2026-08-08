@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "include": "gitconfig/aliases.gitconfig",
+  "aliases": ["st", "lg", "co", "br", "undo", "wip", "push-safe"],
+  "guard": {
+    "protected": ["main", "master", "release/*"],
+    "force_policy": "rewrite --force to --force-with-lease outside protected branches"
+  }
+}
