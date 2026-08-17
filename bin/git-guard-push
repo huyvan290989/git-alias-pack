@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+default_protected="main master release/*"
+protected_list="${GIT_GUARD_PROTECTED:-$default_protected}"
+dry_run="${GIT_GUARD_DRY_RUN:-0}"
+force_requested=0
+args=()
+
+usage() {
+    cat >&2 <<'USAGE'
+Usage: git-guard-push [git push arguments]
+
+Blocks --force on protected branches and rewrites --force to
+--force-with-lease on other branches.
+USAGE
+}
+
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -f|--force)
+            force_requested=1
+            args+=("$arg")
+            ;;
+        *)
+            args+=("$arg")
+            ;;
+    esac
+done
+
+run_push() {
+    if [[ "$dry_run" == "1" ]]; then
+        printf 'git push'
+        printf ' %q' "$@"
+        printf '\n'
+        return 0
+    fi
+    exec git push "$@"
+}
+
+if (( force_requested == 0 )); then
+    run_push "${args[@]}"
+    exit 0
+fi
+
+branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+if [[ -z "$branch" ]]; then
+    printf 'git-guard-push: detached HEAD; refusing forced push\n' >&2
+    exit 2
+fi
+
+patterns=()
+if [[ -n "$protected_list" ]]; then
+    read -r -a patterns <<< "$protected_list"
+fi
+
+for pattern in "${patterns[@]}"; do
+    # shellcheck disable=SC2053
+    if [[ "$branch" == $pattern ]]; then
+        printf 'git-guard-push: refusing --force on protected branch %s\n' "$branch" >&2
+        exit 3
+    fi
+done
+
+rewritten=()
+for arg in "${args[@]}"; do
+    case "$arg" in
+        -f|--force)
+            rewritten+=("--force-with-lease")
+            ;;
+        *)
+            rewritten+=("$arg")
+            ;;
+    esac
+done
+
+run_push "${rewritten[@]}"
