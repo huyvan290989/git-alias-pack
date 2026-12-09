@@ -5,4 +5,5 @@
 	br = branch --sort=-committerdate --format='%(refname:short) %(committerdate:relative)'
 	undo = reset --soft HEAD~1
 	wip = !git add -A && git commit -m wip
+	fixup = !git add -u && git commit --fixup=HEAD
 	push-safe = !git-guard-push
